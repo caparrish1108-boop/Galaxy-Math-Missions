@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Galaxy Math Blaster — Montessori 3rd Grade Mission</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -71,6 +72,7 @@
         <span>🛸</span><span id="coinsDisplay">0</span>
       </button>
       <button id="btnSound" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Toggle Sound">🔊</button>
+      <button id="btnFullscreen" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Fullscreen">⛶</button>
       <button id="btnPause" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Pause Game">⏸️</button>
     </div>
   </header>
@@ -174,6 +176,17 @@
           <div class="flex items-center gap-2"><span class="text-lg">🟢🔵🔴</span><span><strong>Montessori Beads</strong> &amp; Fractions</span></div>
           <div class="flex items-center gap-2"><span class="text-lg">🛸</span><span>Unlock <strong>new ships</strong> with Star Coins</span></div>
         </div>
+        <div class="mb-4 text-left">
+          <div class="text-xs font-bold text-slate-300 mb-1.5 text-center">Choose Equation Type:</div>
+          <div id="startFocusPills" class="flex flex-wrap justify-center gap-1.5">
+            <button data-focus="all" class="focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 border border-emerald-400 transition">🤖 All (Adaptive)</button>
+            <button data-focus="addition" class="focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 transition">🟢 Addition</button>
+            <button data-focus="subtraction" class="focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 transition">🔵 Subtraction</button>
+            <button data-focus="multiplication" class="focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 transition">🟡 Multiplication</button>
+            <button data-focus="division" class="focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 transition">🔴 Division</button>
+            <button data-focus="fractions" class="focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 transition">🍕 Fractions</button>
+          </div>
+        </div>
         <div class="flex flex-col gap-2">
           <button id="btnLaunch" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black text-base shadow-lg pulse-glow transition">
             Launch Mission! 🚀
@@ -196,7 +209,8 @@
         <p class="text-xs text-slate-300 mb-5">Take a breather, Star Pilot!</p>
         <div class="flex flex-col gap-2">
           <button id="btnResume" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm transition">Resume Mission</button>
-          <button id="btnPauseSkillMap" class="w-full py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold text-sm transition">Open Skill Map</button>
+          <button id="btnPauseSkillMap" class="w-full py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold text-sm transition">Change Topic / Skill Map</button>
+          <button id="btnBackToMenu" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-600 transition">Back to Start Menu</button>
         </div>
       </div>
     </div>
@@ -1345,6 +1359,34 @@
         }
       });
 
+      // Focus / Equation Type Pills on Start Screen
+      function renderFocusPills() {
+        const current = progress.focusDomain || 'all';
+        document.querySelectorAll('.focus-pill').forEach(btn => {
+          const active = btn.dataset.focus === current;
+          btn.className = active
+            ? 'focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 border border-emerald-400 transition'
+            : 'focus-pill px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+        });
+      }
+
+      document.querySelectorAll('.focus-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AudioEngine.init();
+          AudioEngine.tap();
+          progress.focusDomain = btn.dataset.focus === 'all' ? null : btn.dataset.focus;
+          saveProgress();
+          renderFocusPills();
+        });
+      });
+
+      document.getElementById('btnBackToMenu').addEventListener('click', () => {
+        gameState = 'start';
+        document.getElementById('overlayPause').classList.add('hidden');
+        renderFocusPills();
+        document.getElementById('overlayStart').classList.remove('hidden');
+      });
+
       // Speed buttons
       document.querySelectorAll('.speed-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1472,7 +1514,32 @@
       }
 
       // Button Bindings
-      document.getElementById('btnLaunch').addEventListener('click', startGame);
+      function enterFullscreen() {
+        try {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+          if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+            const res = req.call(el);
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('btnFullscreen').addEventListener('click', () => {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) exit.call(document);
+          } else {
+            enterFullscreen();
+          }
+        } catch (e) {}
+      });
+
+      document.getElementById('btnLaunch').addEventListener('click', () => {
+        enterFullscreen();
+        startGame();
+      });
       document.getElementById('btnRestart').addEventListener('click', startGame);
       document.getElementById('btnHint').addEventListener('click', () => {
         if (gameState === 'playing') openHintModal(false);
@@ -1545,6 +1612,7 @@
         resizeCanvas();
         updateHUD();
         renderInputMode();
+        renderFocusPills();
         if (animId) cancelAnimationFrame(animId);
         animId = requestAnimationFrame(loop);
       };
