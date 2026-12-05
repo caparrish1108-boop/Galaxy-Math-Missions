@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Galaxy Math Blaster — Montessori 3rd Grade Mission</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070b19;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+    .neon-text {
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.4); }
+      50% { box-shadow: 0 0 24px rgba(56, 189, 248, 0.85); }
+    }
+    .pulse-glow {
+      animation: pulseGlow 2s infinite;
+    }
+    .key-btn:active {
+      transform: scale(0.94);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.5); border-radius: 9999px; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950">
+
+  <!-- Top Navigation / HUD Bar -->
+  <header class="flex items-center justify-between px-3 py-2 bg-slate-900/95 border-b border-indigo-500/30 shrink-0 z-20 gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center text-lg shadow shrink-0">🚀</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">Galaxy Math Blaster</h1>
+          <span id="rankBadge" class="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">Star Cadet</span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-slate-300">
+          <span>Score: <strong id="scoreDisplay" class="text-cyan-300">0</strong></span>
+          <span>•</span>
+          <span>Streak: <strong id="streakDisplay" class="text-amber-300">0</strong>🔥</span>
+          <span>•</span>
+          <span id="livesDisplay" aria-label="Shields">❤️❤️❤️</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnSkillMap" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-xs font-bold text-white transition flex items-center gap-1 border border-indigo-400/40">
+        <span>🗺️</span><span class="hidden sm:inline">Skill Map</span>
+      </button>
+      <button id="btnHangar" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 transition flex items-center gap-1 border border-slate-600">
+        <span>🛸</span><span id="coinsDisplay">0</span>
+      </button>
+      <button id="btnSound" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Toggle Sound">🔊</button>
+      <button id="btnPause" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Pause Game">⏸️</button>
+    </div>
+  </header>
+
+  <!-- Main Game Container -->
+  <main class="relative flex-1 flex flex-col overflow-hidden">
+
+    <!-- Space Visual Arena (Top Half) -->
+    <div id="canvasWrapper" class="relative flex-1 min-h-[170px] w-full overflow-hidden">
+      <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+      <!-- Floating Skill & Mastery Bar -->
+      <div class="absolute top-2 left-2 right-2 flex items-center justify-between gap-2 pointer-events-none z-10">
+        <div class="glass-panel px-2.5 py-1 rounded-xl flex items-center gap-2 pointer-events-auto max-w-[65%]">
+          <span id="domainBadge" class="text-xs font-bold text-cyan-300 truncate">🟡 Multiplication</span>
+          <span id="tierLabel" class="hidden sm:inline text-[11px] text-slate-300 font-semibold truncate">Tier 1</span>
+          <div class="w-14 sm:w-20 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700 shrink-0" title="Tier Mastery">
+            <div id="masteryBar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="masteryPct" class="text-[11px] font-bold text-emerald-300 shrink-0">0%</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+          <button id="btnInputMode" class="glass-panel px-2.5 py-1 rounded-xl text-xs font-bold text-indigo-200 hover:text-white transition" title="Switch between Keypad and 4 Choices">
+            🔢 Keypad
+          </button>
+          <button id="btnHint" class="px-2.5 py-1 rounded-xl bg-amber-500/25 hover:bg-amber-500/45 text-amber-200 border border-amber-400/50 font-bold text-xs transition" title="Show Montessori Visual Hint">
+            💡 Hint
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Problem Display Card -->
+      <div class="absolute inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none z-10">
+        <div class="glass-panel px-5 py-2.5 rounded-2xl flex items-center justify-center gap-3 shadow-2xl border border-cyan-400/40 max-w-md w-full">
+          <div id="questionVisual" class="hidden shrink-0"></div>
+          <div id="questionText" class="text-2xl sm:text-3xl font-black tracking-wide text-white neon-text text-center">
+            Ready to Launch!
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Up Toast -->
+      <div id="toastLevelUp" class="hidden absolute top-12 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-xs sm:text-sm shadow-2xl border-2 border-amber-200 flex items-center gap-2 whitespace-nowrap">
+        <span>⭐</span>
+        <span id="toastLevelUpText">Skill Mastered! Warping to Tier 2!</span>
+      </div>
+    </div>
+
+    <!-- Touch Control Deck (Bottom Half — Keypad OR 4 Tap Choices) -->
+    <section id="controlDeck" class="bg-slate-900/95 border-t border-indigo-500/30 px-3 py-2.5 shrink-0 z-20">
+      <div class="max-w-md mx-auto">
+
+        <!-- MODE 1: Numerical Touch Keypad -->
+        <div id="keypadPanel" class="flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <div id="answerBox" class="flex-1 h-11 sm:h-12 rounded-xl bg-slate-950 border-2 border-cyan-500/50 flex items-center justify-center text-2xl font-black tracking-wider text-cyan-300 shadow-inner">
+              <span id="typedValue" class="text-slate-500">Type answer...</span>
+            </div>
+            <button id="btnBackspace" class="key-btn w-14 h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-lg border border-slate-600 transition" aria-label="Backspace">⌫</button>
+            <button id="btnBlast" class="key-btn px-4 sm:px-6 h-11 sm:h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm sm:text-base shadow-lg transition">
+              BLAST! ⚡
+            </button>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5 sm:gap-2">
+            <button data-key="1" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">1</button>
+            <button data-key="2" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">2</button>
+            <button data-key="3" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">3</button>
+            <button data-key="4" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">4</button>
+            <button data-key="5" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">5</button>
+            <button data-key="/" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-indigo-900/70 hover:bg-indigo-800 text-indigo-200 font-black text-lg border border-indigo-500/50 transition" title="Fraction slash">/</button>
+
+            <button data-key="6" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">6</button>
+            <button data-key="7" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">7</button>
+            <button data-key="8" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">8</button>
+            <button data-key="9" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">9</button>
+            <button data-key="0" class="num-key key-btn h-11 sm:h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg border border-slate-600/80 transition">0</button>
+            <button id="btnClear" class="key-btn h-11 sm:h-12 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-rose-300 font-bold text-xs border border-slate-600/80 transition">CLR</button>
+          </div>
+        </div>
+
+        <!-- MODE 2: 4 Big Touch Choice Pods -->
+        <div id="choicesPanel" class="hidden grid grid-cols-2 gap-2.5 py-1">
+          <!-- Populated dynamically -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Start / Welcome Overlay -->
+    <div id="overlayStart" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center shadow-2xl border border-cyan-400/40">
+        <div class="text-5xl mb-2">🚀✨</div>
+        <h2 class="text-2xl font-black text-white mb-2">Montessori Space Mission</h2>
+        <p class="text-sm text-slate-300 mb-4 leading-relaxed">
+          Blast incoming asteroids by solving each math mission! As you master a skill, your ship warps to harder tiers—no repeating levels you already know.
+        </p>
+        <div class="grid grid-cols-2 gap-2 text-left text-xs bg-slate-900/70 p-3 rounded-xl border border-slate-700/70 mb-5">
+          <div class="flex items-center gap-2"><span class="text-lg">🔢</span><span><strong>Type answers</strong> on the touch keypad</span></div>
+          <div class="flex items-center gap-2"><span class="text-lg">🎯</span><span>Or switch to <strong>4 Tap Choices</strong></span></div>
+          <div class="flex items-center gap-2"><span class="text-lg">🟢🔵🔴</span><span><strong>Montessori Beads</strong> &amp; Fractions</span></div>
+          <div class="flex items-center gap-2"><span class="text-lg">🛸</span><span>Unlock <strong>new ships</strong> with Star Coins</span></div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button id="btnLaunch" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black text-base shadow-lg pulse-glow transition">
+            Launch Mission! 🚀
+          </button>
+          <div class="flex items-center justify-center gap-2 mt-1">
+            <span class="text-xs text-slate-400">Pace:</span>
+            <button data-speed="relaxed" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">Relaxed (No Timer)</button>
+            <button data-speed="standard" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white border border-cyan-400">Standard</button>
+            <button data-speed="turbo" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">Turbo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlayPause" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center">
+        <div class="text-4xl mb-2">⏸️</div>
+        <h2 class="text-xl font-black text-white mb-2">Mission Paused</h2>
+        <p class="text-xs text-slate-300 mb-5">Take a breather, Star Pilot!</p>
+        <div class="flex flex-col gap-2">
+          <button id="btnResume" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm transition">Resume Mission</button>
+          <button id="btnPauseSkillMap" class="w-full py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold text-sm transition">Open Skill Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Mission Debrief Overlay -->
+    <div id="overlayGameOver" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center border border-amber-400/40">
+        <div class="text-5xl mb-2">🌟</div>
+        <h2 class="text-2xl font-black text-white mb-1">Mission Complete!</h2>
+        <p class="text-xs text-slate-300 mb-4">Your skills are saved—your next flight picks up right where you left off.</p>
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
+            <div class="text-[11px] text-slate-400">Score</div>
+            <div id="finalScore" class="text-lg font-black text-cyan-300">0</div>
+          </div>
+          <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
+            <div class="text-[11px] text-slate-400">Best Streak</div>
+            <div id="finalStreak" class="text-lg font-black text-amber-300">0</div>
+          </div>
+          <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
+            <div class="text-[11px] text-slate-400">Coins Earned</div>
+            <div id="finalCoins" class="text-lg font-black text-emerald-300">+0</div>
+          </div>
+        </div>
+        <button id="btnRestart" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-base transition">
+          Fly Again! 🚀
+        </button>
+      </div>
+    </div>
+
+    <!-- Montessori Visual Hint Modal -->
+    <div id="modalHint" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="glass-panel max-w-md w-full rounded-3xl p-5 border border-amber-400/50 shadow-2xl">
+        <div class="flex items-center justify-between mb-2">
+          <span id="hintTitle" class="text-sm font-black text-amber-300">💡 Montessori Bead Helper</span>
+          <button id="btnCloseHintTop" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
+        </div>
+        <div id="hintEquation" class="text-xl font-black text-white text-center mb-3"></div>
+        <div id="hintVisualContainer" class="bg-slate-900/90 rounded-2xl p-4 border border-slate-700 flex flex-col items-center justify-center min-h-[110px] mb-3 overflow-x-auto"></div>
+        <p id="hintExplanation" class="text-xs sm:text-sm text-slate-200 text-center mb-4 leading-relaxed"></p>
+        <button id="btnCloseHint" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition">
+          Got It! Back to Space 🚀
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Skill Map & Parent Controls Modal -->
+  <div id="modalSkillMap" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 z-40">
+    <div class="glass-panel max-w-3xl w-full max-h-[90vh] rounded-3xl flex flex-col overflow-hidden border border-indigo-400/40 shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700/80 shrink-0">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-white">🗺️ Montessori Mastery Star Map</h2>
+          <p class="text-xs text-slate-300">Auto-Pilot skips mastered tiers and targets his next growth zone.</p>
+        </div>
+        <button id="btnCloseSkillMap" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+        <div class="bg-slate-900/80 rounded-2xl p-3.5 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-300">Flight Mode:</span>
+            <button id="btnModeAuto" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">🤖 Adaptive Auto-Pilot</button>
+            <span id="focusIndicator" class="text-xs text-cyan-300 hidden">Focusing on: <strong id="focusName"></strong></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300">Pace:</span>
+            <select id="selectSpeed" class="bg-slate-800 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-600">
+              <option value="relaxed">Relaxed (No Timer)</option>
+              <option value="standard" selected>Standard</option>
+              <option value="turbo">Turbo (Fast)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="skillMapGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs text-slate-400">
+          <span>Progress is saved automatically on this device.</span>
+          <button id="btnResetProgress" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 font-bold transition">Reset All Progress</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ship Hangar Modal -->
+  <div id="modalHangar" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 z-40">
+    <div class="glass-panel max-w-lg w-full rounded-3xl p-5 border border-amber-400/40 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-lg font-black text-white">🛸 Starship Hangar</h2>
+          <p class="text-xs text-amber-300 font-bold">Your Star Coins: <span id="hangarCoins">0</span> 🪙</p>
+        </div>
+        <button id="btnCloseHangar" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="hangarGrid" class="grid grid-cols-2 gap-3 mb-3"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. AUDIO ENGINE (Web Audio API Synth)
+      // ==========================================
+      const AudioEngine = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+          } catch (e) {}
+        },
+        tap() { this.playTone(540, 'sine', 0.05, 0.06); },
+        laser() { this.playTone(760, 'sawtooth', 0.14, 0.08, 220); },
+        hit() {
+          this.playTone(523.25, 'triangle', 0.12, 0.15);
+          setTimeout(() => this.playTone(659.25, 'triangle', 0.15, 0.15), 60);
+          setTimeout(() => this.playTone(783.99, 'sine', 0.22, 0.15), 120);
+        },
+        miss() { this.playTone(190, 'sawtooth', 0.25, 0.1, 95); },
+        levelUp() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.14), i * 90);
+          });
+        }
+      };
+
+      // ==========================================
+      // 2. MONTESSORI 3RD GRADE CURRICULUM & ADAPTIVE ENGINE
+      // ==========================================
+      const DOMAINS = [
+        {
+          id: 'addition',
+          name: 'Addition & Place Value',
+          icon: '🟢',
+          color: '#10b981',
+          tiers: [
+            { level: 1, title: '2-Digit (No Exchange)', desc: 'e.g. 34 + 25' },
+            { level: 2, title: '2-Digit (With Exchange)', desc: 'e.g. 47 + 38' },
+            { level: 3, title: '3-Digit Addition', desc: 'e.g. 245 + 137' },
+            { level: 4, title: 'Complements to 100 / 1,000', desc: 'e.g. 64 + ? = 100' },
+            { level: 5, title: '4-Digit Stamp Game', desc: 'e.g. 1,240 + 1,380' }
+          ]
+        },
+        {
+          id: 'subtraction',
+          name: 'Subtraction',
+          icon: '🔵',
+          color: '#38bdf8',
+          tiers: [
+            { level: 1, title: '2-Digit (No Exchange)', desc: 'e.g. 68 − 24' },
+            { level: 2, title: '2-Digit (With Exchange)', desc: 'e.g. 52 − 17' },
+            { level: 3, title: '3-Digit Subtraction', desc: 'e.g. 435 − 162' },
+            { level: 4, title: 'Subtracting Across Zeros', desc: 'e.g. 300 − 145' },
+            { level: 5, title: '4-Digit Subtraction', desc: 'e.g. 2,400 − 1,150' }
+          ]
+        },
+        {
+          id: 'multiplication',
+          name: 'Multiplication',
+          icon: '🟡',
+          color: '#f59e0b',
+          tiers: [
+            { level: 1, title: 'Bead Bars: 2s, 5s, 10s', desc: 'e.g. 6 × 5' },
+            { level: 2, title: 'Bead Bars: 3s & 4s', desc: 'e.g. 7 × 4' },
+            { level: 3, title: 'Bead Bars: 6s, 7s, 8s, 9s', desc: 'e.g. 8 × 7' },
+            { level: 4, title: 'Missing Factor & 11s/12s', desc: 'e.g. ? × 8 = 56' },
+            { level: 5, title: 'Checkerboard: 2-Digit × 1-Digit', desc: 'e.g. 24 × 3' }
+          ]
+        },
+        {
+          id: 'division',
+          name: 'Division',
+          icon: '🔴',
+          color: '#f43f5e',
+          tiers: [
+            { level: 1, title: 'Divide by 2, 5, 10', desc: 'e.g. 35 ÷ 5' },
+            { level: 2, title: 'Divide by 3 & 4', desc: 'e.g. 28 ÷ 4' },
+            { level: 3, title: 'Divide by 6, 7, 8, 9', desc: 'e.g. 54 ÷ 6' },
+            { level: 4, title: 'Missing Divisor', desc: 'e.g. 42 ÷ ? = 7' },
+            { level: 5, title: 'Racks & Tubes: Remainders', desc: 'e.g. 23 ÷ 4 = 5 R ?' }
+          ]
+        },
+        {
+          id: 'fractions',
+          name: 'Montessori Fractions',
+          icon: '🍕',
+          color: '#a855f7',
+          tiers: [
+            { level: 1, title: 'Name the Fraction Circle', desc: 'Halves, Thirds, Quarters' },
+            { level: 2, title: 'Fifths, Sixths & Eighths', desc: 'Identify shaded parts' },
+            { level: 3, title: 'Equivalent Fractions', desc: 'e.g. 1/2 = ?/4' },
+            { level: 4, title: 'Adding Like Fractions', desc: 'e.g. 2/5 + 1/5' },
+            { level: 5, title: 'Subtracting Like Fractions', desc: 'e.g. 5/8 − 2/8' }
+          ]
+        }
+      ];
+
+      const SHIPS = [
+        { id: 'cadet', name: 'Star Hopper', emoji: '🚀', color: '#38bdf8', cost: 0 },
+        { id: 'comet', name: 'Comet Wing', emoji: '🛸', color: '#a855f7', cost: 40 },
+        { id: 'phoenix', name: 'Solar Phoenix', emoji: '🔥', color: '#f59e0b', cost: 100 },
+        { id: 'galaxy', name: 'Galaxy Cruiser', emoji: '⚡', color: '#10b981', cost: 200 }
+      ];
+
+      const STORAGE_KEY = 'galaxy_math_blaster_v2';
+
+      function createDefaultProgress() {
+        const skills = {};
+        DOMAINS.forEach(d => {
+          skills[d.id] = { currentTier: 1, tiers: {} };
+          d.tiers.forEach(t => {
+            skills[d.id].tiers[t.level] = { mastery: 0, streak: 0, attempts: 0, mastered: false };
+          });
+        });
+        return {
+          coins: 0,
+          totalSolved: 0,
+          bestScore: 0,
+          ownedShips: ['cadet'],
+          equippedShip: 'cadet',
+          speed: 'standard',
+          inputMode: 'keypad', // 'keypad' | 'choices'
+          focusDomain: null,
+          skills
+        };
+      }
+
+      let progress = createDefaultProgress();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('galaxy_math_blaster_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          progress = { ...createDefaultProgress(), ...parsed };
+          DOMAINS.forEach(d => {
+            if (!progress.skills[d.id]) progress.skills[d.id] = createDefaultProgress().skills[d.id];
+          });
+        }
+      } catch (e) {}
+
+      function saveProgress() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {}
+      }
+
+      function getRank() {
+        const masteredCount = DOMAINS.reduce((acc, d) => {
+          return acc + Object.values(progress.skills[d.id].tiers).filter(t => t.mastered).length;
+        }, 0);
+        if (masteredCount >= 20) return 'Montessori Legend 🌟';
+        if (masteredCount >= 14) return 'Galaxy Commander 🌌';
+        if (masteredCount >= 8) return 'Nebula Ace ☄️';
+        if (masteredCount >= 3) return 'Star Pilot 🚀';
+        return 'Star Cadet ✨';
+      }
+
+      // ==========================================
+      // 3. PROBLEM GENERATOR + MONTESSORI HINTS
+      // ==========================================
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      function makeChoices(correct, generatorFn = null) {
+        const set = new Set([String(correct)]);
+        let guard = 0;
+        while (set.size < 4 && guard < 60) {
+          guard++;
+          let wrong;
+          if (generatorFn) {
+            wrong = String(generatorFn());
+          } else {
+            const num = Number(correct);
+            const offsets = [-10, -2, -1, 1, 2, 10, 3, -3, 4, -4];
+            wrong = String(Math.max(0, num + pick(offsets)));
+          }
+          if (wrong !== String(correct)) set.add(wrong);
+        }
+        let fallback = 1;
+        while (set.size < 4) {
+          if (!set.has(String(fallback))) set.add(String(fallback));
+          fallback++;
+        }
+        return Array.from(set).sort(() => Math.random() - 0.5);
+      }
+
+      function chooseNextSkill() {
+        let candidates = DOMAINS;
+        if (progress.focusDomain) {
+          candidates = DOMAINS.filter(d => d.id === progress.focusDomain);
+        } else {
+          const unmastered = DOMAINS.filter(d => {
+            const s = progress.skills[d.id];
+            return !s.tiers[d.tiers.length].mastered;
+          });
+          if (unmastered.length > 0) candidates = unmastered;
+        }
+        const domain = pick(candidates);
+        const skillState = progress.skills[domain.id];
+        let tier = domain.tiers.length;
+        for (let t of domain.tiers) {
+          if (!skillState.tiers[t.level].mastered) {
+            tier = t.level;
+            break;
+          }
+        }
+        skillState.currentTier = tier;
+        return { domain, tier };
+      }
+
+      function generateProblem(domainId, tier) {
+        let qText = '';
+        let answer = '';
+        let choices = [];
+        let visualSVG = '';
+        let hintData = { type: 'text', text: '' };
+
+        if (domainId === 'addition') {
+          let a, b;
+          if (tier === 1) {
+            a = rand(1, 7) * 10 + rand(1, 4);
+            b = rand(1, 9 - Math.floor(a / 10)) * 10 + rand(1, 9 - (a % 10));
+            qText = `${a} + ${b} = ?`;
+            answer = a + b;
+            hintData = { type: 'beads', a, b, op: '+', text: `Combine the green units (${a%10} + ${b%10}) and blue tens (${Math.floor(a/10)*10} + ${Math.floor(b/10)*10}).` };
+          } else if (tier === 2) {
+            const u1 = rand(4, 9), u2 = rand(11 - u1, 9);
+            a = rand(1, 5) * 10 + u1;
+            b = rand(1, 3) * 10 + u2;
+            qText = `${a} + ${b} = ?`;
+            answer = a + b;
+            hintData = { type: 'beads', a, b, op: '+', text: `${u1} + ${u2} = ${u1+u2}! Exchange 10 green units for 1 blue ten-bar.` };
+          } else if (tier === 3) {
+            a = rand(120, 480);
+            b = rand(115, 390);
+            qText = `${a} + ${b} = ?`;
+            answer = a + b;
+            hintData = { type: 'beads', a, b, op: '+', text: `Add units, then tens, then red hundred-squares!` };
+          } else if (tier === 4) {
+            const target = pick([100, 1000]);
+            a = target === 100 ? rand(18, 84) : rand(2, 8) * 100 + pick([25, 50, 75]);
+            answer = target - a;
+            qText = `${a} + ? = ${target}`;
+            hintData = { type: 'text', text: `Count up from ${a} to the next ten, then to ${target}!` };
+          } else {
+            a = rand(11, 45) * 100 + rand(1, 8) * 10;
+            b = rand(11, 42) * 100 + rand(1, 8) * 10;
+            qText = `${a.toLocaleString()} + ${b.toLocaleString()} = ?`;
+            answer = a + b;
+            hintData = { type: 'text', text: `Line up Thousands, Hundreds, Tens, and Units like the Stamp Game.` };
+          }
+          choices = makeChoices(answer);
+        }
+
+        else if (domainId === 'subtraction') {
+          let a, b;
+          if (tier === 1) {
+            const t1 = rand(3, 9), u1 = rand(4, 9);
+            const t2 = rand(1, t1 - 1), u2 = rand(1, u1 - 1);
+            a = t1 * 10 + u1; b = t2 * 10 + u2;
+            qText = `${a} − ${b} = ?`;
+            answer = a - b;
+            hintData = { type: 'beads', a, b, op: '-', text: `Take away ${u2} green units from ${u1}, and ${t2} blue tens from ${t1}.` };
+          } else if (tier === 2) {
+            const t1 = rand(4, 8), u1 = rand(1, 4);
+            const t2 = rand(1, t1 - 2), u2 = rand(u1 + 2, 9);
+            a = t1 * 10 + u1; b = t2 * 10 + u2;
+            qText = `${a} − ${b} = ?`;
+            answer = a - b;
+            hintData = { type: 'beads', a, b, op: '-', text: `Not enough units! Exchange 1 blue ten-bar for 10 green units (${u1 + 10} − ${u2}).` };
+          } else if (tier === 3) {
+            a = rand(250, 680);
+            b = rand(115, a - 45);
+            qText = `${a} − ${b} = ?`;
+            answer = a - b;
+            hintData = { type: 'text', text: `Start with units, exchange a ten or hundred if needed.` };
+          } else if (tier === 4) {
+            a = rand(2, 7) * 100;
+            b = rand(112, a - 35);
+            qText = `${a} − ${b} = ?`;
+            answer = a - b;
+            hintData = { type: 'text', text: `Trick: Subtract 1 from both numbers! (${a-1} − ${b-1}) gives the exact same answer without borrowing across zeros!` };
+          } else {
+            a = rand(22, 65) * 100;
+            b = rand(10, 21) * 100 + pick([25, 50, 75]);
+            qText = `${a.toLocaleString()} − ${b.toLocaleString()} = ?`;
+            answer = a - b;
+            hintData = { type: 'text', text: `Subtract place by place, or count up from ${b.toLocaleString()} to ${a.toLocaleString()}.` };
+          }
+          choices = makeChoices(answer);
+        }
+
+        else if (domainId === 'multiplication') {
+          let a, b;
+          if (tier === 1) {
+            a = rand(2, 10); b = pick([2, 5, 10]);
+            qText = `${a} × ${b} = ?`;
+            answer = a * b;
+            hintData = { type: 'array', rows: a, cols: b, text: `${a} bead bars of ${b}. Skip-count by ${b}s!` };
+          } else if (tier === 2) {
+            a = rand(2, 9); b = pick([3, 4]);
+            qText = `${a} × ${b} = ?`;
+            answer = a * b;
+            hintData = { type: 'array', rows: a, cols: b, text: `${a} rows of ${b} beads!` };
+          } else if (tier === 3) {
+            a = rand(3, 9); b = pick([6, 7, 8, 9]);
+            qText = `${a} × ${b} = ?`;
+            answer = a * b;
+            hintData = { type: 'array', rows: a, cols: b, text: `Break it apart! For example, ${a} × ${b} = (${a} × 5) + (${a} × ${b - 5}).` };
+          } else if (tier === 4) {
+            if (Math.random() < 0.5) {
+              a = rand(3, 12); b = pick([6, 7, 8, 9, 11, 12]);
+              answer = a;
+              qText = `? × ${b} = ${a * b}`;
+              hintData = { type: 'array', rows: a, cols: b, text: `How many ${b}-bars make ${a * b}?` };
+            } else {
+              a = rand(4, 12); b = pick([11, 12]);
+              qText = `${a} × ${b} = ?`;
+              answer = a * b;
+              hintData = { type: 'text', text: `Multiply by 10 first (${a * 10}), then add ${b === 11 ? a : a * 2}!` };
+            }
+          } else {
+            a = rand(12, 34); b = rand(2, 6);
+            qText = `${a} × ${b} = ?`;
+            answer = a * b;
+            const tens = Math.floor(a / 10) * 10;
+            const units = a % 10;
+            hintData = { type: 'text', text: `Montessori Checkerboard: (${tens} × ${b} = ${tens * b}) + (${units} × ${b} = ${units * b}) = ${a * b}.` };
+          }
+          choices = makeChoices(answer);
+        }
+
+        else if (domainId === 'division') {
+          let divisor, quotient;
+          if (tier === 1) {
+            divisor = pick([2, 5, 10]); quotient = rand(2, 10);
+            qText = `${divisor * quotient} ÷ ${divisor} = ?`;
+            answer = quotient;
+            hintData = { type: 'division', total: divisor * quotient, groups: divisor, text: `Share ${divisor * quotient} beads equally among ${divisor} skittles.` };
+          } else if (tier === 2) {
+            divisor = pick([3, 4]); quotient = rand(2, 9);
+            qText = `${divisor * quotient} ÷ ${divisor} = ?`;
+            answer = quotient;
+            hintData = { type: 'division', total: divisor * quotient, groups: divisor, text: `Think: ? × ${divisor} = ${divisor * quotient}.` };
+          } else if (tier === 3) {
+            divisor = pick([6, 7, 8, 9]); quotient = rand(3, 9);
+            qText = `${divisor * quotient} ÷ ${divisor} = ?`;
+            answer = quotient;
+            hintData = { type: 'division', total: divisor * quotient, groups: divisor, text: `Each of the ${divisor} skittles gets ${quotient} beads!` };
+          } else if (tier === 4) {
+            divisor = rand(3, 9); quotient = rand(3, 9);
+            qText = `${divisor * quotient} ÷ ? = ${quotient}`;
+            answer = divisor;
+            hintData = { type: 'text', text: `${quotient} times what number equals ${divisor * quotient}?` };
+          } else {
+            divisor = rand(3, 6);
+            quotient = rand(3, 7);
+            const rem = rand(1, divisor - 1);
+            const total = divisor * quotient + rem;
+            qText = `${total} ÷ ${divisor} = ${quotient} R ?`;
+            answer = rem;
+            hintData = { type: 'text', text: `${divisor} × ${quotient} = ${divisor * quotient}. How many beads are left over from ${total}?` };
+          }
+          choices = makeChoices(answer);
+        }
+
+        else if (domainId === 'fractions') {
+          if (tier === 1 || tier === 2) {
+            const denoms = tier === 1 ? [2, 3, 4] : [5, 6, 8];
+            const d = pick(denoms);
+            const n = rand(1, d - 1);
+            answer = `${n}/${d}`;
+            qText = `What fraction is shaded?`;
+            visualSVG = buildFractionSVG(n, d, 52);
+            hintData = { type: 'fraction', n, d, text: `Count the shaded red slices (${n}) out of total equal slices (${d}).` };
+            choices = makeChoices(answer, () => {
+              const wd = pick(denoms);
+              const wn = rand(1, wd);
+              return `${wn}/${wd}`;
+            });
+          } else if (tier === 3) {
+            const base = pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4]]);
+            const mult = rand(2, 3);
+            const newD = base[1] * mult;
+            const newN = base[0] * mult;
+            qText = `${base[0]}/${base[1]} = ?/${newD}`;
+            answer = newN;
+            visualSVG = buildFractionSVG(base[0], base[1], 48);
+            hintData = { type: 'fraction', n: base[0], d: base[1], text: `Multiply top and bottom by ${mult}!` };
+            choices = makeChoices(answer);
+          } else if (tier === 4) {
+            const d = pick([4, 5, 6, 8]);
+            const n1 = rand(1, d - 2);
+            const n2 = rand(1, d - n1);
+            qText = `${n1}/${d} + ${n2}/${d} = ?`;
+            answer = `${n1 + n2}/${d}`;
+            hintData = { type: 'fraction', n: n1 + n2, d, text: `Add the numerators (${n1} + ${n2}). The denominator stays ${d}!` };
+            choices = makeChoices(answer, () => `${rand(1, d)}/${d}`);
+          } else {
+            const d = pick([5, 6, 8]);
+            const n1 = rand(3, d);
+            const n2 = rand(1, n1 - 1);
+            qText = `${n1}/${d} − ${n2}/${d} = ?`;
+            answer = `${n1 - n2}/${d}`;
+            hintData = { type: 'fraction', n: n1 - n2, d, text: `Subtract the numerators (${n1} − ${n2}). The denominator stays ${d}!` };
+            choices = makeChoices(answer, () => `${rand(1, d)}/${d}`);
+          }
+        }
+
+        return { domainId, tier, qText, answer: String(answer), choices, visualSVG, hintData };
+      }
+
+      function buildFractionSVG(num, den, size = 64) {
+        const cx = size / 2, cy = size / 2, r = size * 0.44;
+        let paths = '';
+        for (let i = 0; i < den; i++) {
+          const a1 = (i / den) * Math.PI * 2 - Math.PI / 2;
+          const a2 = ((i + 1) / den) * Math.PI * 2 - Math.PI / 2;
+          const x1 = cx + r * Math.cos(a1);
+          const y1 = cy + r * Math.sin(a1);
+          const x2 = cx + r * Math.cos(a2);
+          const y2 = cy + r * Math.sin(a2);
+          const largeArc = (1 / den) > 0.5 ? 1 : 0;
+          const fill = i < num ? '#ef4444' : '#1e293b';
+          paths += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z" fill="${fill}" stroke="#cbd5e1" stroke-width="1.5"/>`;
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${paths}</svg>`;
+      }
+
+      function renderHintVisual(hintData) {
+        const container = document.getElementById('hintVisualContainer');
+        container.innerHTML = '';
+
+        if (hintData.type === 'fraction') {
+          container.innerHTML = buildFractionSVG(hintData.n, hintData.d, 96);
+          return;
+        }
+        if (hintData.type === 'array') {
+          const colors = ['#f43f5e', '#10b981', '#ec4899', '#f59e0b', '#38bdf8', '#a855f7', '#e2e8f0', '#92400e', '#1e40af', '#eab308'];
+          const c = colors[(hintData.cols - 1) % colors.length];
+          const wrap = document.createElement('div');
+          wrap.className = 'flex flex-col gap-1 items-center';
+          const maxRows = Math.min(hintData.rows, 10);
+          for (let r = 0; r < maxRows; r++) {
+            const row = document.createElement('div');
+            row.className = 'flex gap-1';
+            for (let col = 0; col < hintData.cols; col++) {
+              const bead = document.createElement('div');
+              bead.style.backgroundColor = c;
+              bead.className = 'w-3.5 h-3.5 rounded-full border border-white/40 shadow-sm';
+              row.appendChild(bead);
+            }
+            wrap.appendChild(row);
+          }
+          container.appendChild(wrap);
+          return;
+        }
+        if (hintData.type === 'beads') {
+          const makeGroup = (val, label) => {
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-1 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700';
+            const lbl = document.createElement('span');
+            lbl.className = 'text-xs font-bold text-slate-300';
+            lbl.textContent = label;
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-1 flex-wrap justify-center max-w-[140px]';
+            const h = Math.floor(val / 100);
+            const t = Math.floor((val % 100) / 10);
+            const u = val % 10;
+            for (let i = 0; i < h; i++) {
+              const sq = document.createElement('div');
+              sq.className = 'w-5 h-5 bg-rose-500 rounded-sm border border-rose-200/50';
+              row.appendChild(sq);
+            }
+            for (let i = 0; i < t; i++) {
+              const bar = document.createElement('div');
+              bar.className = 'w-2 h-5 bg-sky-400 rounded-sm border border-sky-100/50';
+              row.appendChild(bar);
+            }
+            for (let i = 0; i < u; i++) {
+              const unit = document.createElement('div');
+              unit.className = 'w-2.5 h-2.5 bg-emerald-400 rounded-full border border-emerald-100/50';
+              row.appendChild(unit);
+            }
+            box.appendChild(lbl);
+            box.appendChild(row);
+            return box;
+          };
+          const flex = document.createElement('div');
+          flex.className = 'flex items-center gap-2 flex-wrap justify-center';
+          flex.appendChild(makeGroup(hintData.a, hintData.a));
+          const op = document.createElement('span');
+          op.className = 'text-xl font-black text-amber-300';
+          op.textContent = hintData.op;
+          flex.appendChild(op);
+          flex.appendChild(makeGroup(hintData.b, hintData.b));
+          container.appendChild(flex);
+          return;
+        }
+        if (hintData.type === 'division') {
+          const flex = document.createElement('div');
+          flex.className = 'flex flex-wrap gap-2 justify-center';
+          const perGroup = Math.floor(hintData.total / hintData.groups);
+          for (let g = 0; g < Math.min(hintData.groups, 6); g++) {
+            const cup = document.createElement('div');
+            cup.className = 'bg-slate-800 border border-indigo-400/50 rounded-xl p-1.5 flex flex-wrap gap-1 max-w-[54px] justify-center';
+            for (let b = 0; b < perGroup; b++) {
+              const bead = document.createElement('div');
+              bead.className = 'w-2 h-2 rounded-full bg-emerald-400';
+              cup.appendChild(bead);
+            }
+            flex.appendChild(cup);
+          }
+          container.appendChild(flex);
+          return;
+        }
+        container.innerHTML = `<div class="text-3xl">🧠✨</div>`;
+      }
+
+      // ==========================================
+      // 4. GAME STATE & VISUAL SPACE ARENA
+      // ==========================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('canvasWrapper');
+
+      let gameState = 'start'; // start | playing | paused | hint | gameover
+      let score = 0;
+      let streak = 0;
+      let bestStreak = 0;
+      let sessionCoins = 0;
+      let lives = 3;
+      let currentProblem = null;
+      let typedAnswer = '';
+
+      // Visual Target Asteroid & Laser Effects
+      let asteroid = { x: 200, y: 80, r: 34, progress: 0, rot: 0 };
+      let lasers = [];
+      let particles = [];
+      let floatTexts = [];
+      let stars = [];
+      let shakeTimer = 0;
+      let animId = null;
+      let lastTime = 0;
+
+      function initStars() {
+        stars = [];
+        for (let i = 0; i < 65; i++) {
+          stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.8 + 0.5,
+            speed: Math.random() * 24 + 10,
+            alpha: Math.random() * 0.6 + 0.3
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = wrapper.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width));
+        canvas.height = Math.max(160, Math.floor(rect.height));
+        if (stars.length === 0) initStars();
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function updateTypedDisplay() {
+        const el = document.getElementById('typedValue');
+        if (typedAnswer.length === 0) {
+          el.textContent = 'Type answer...';
+          el.className = 'text-slate-500 text-lg font-bold';
+        } else {
+          el.textContent = typedAnswer;
+          el.className = 'text-cyan-300 text-2xl font-black';
+        }
+      }
+
+      function renderInputMode() {
+        const btn = document.getElementById('btnInputMode');
+        const keypad = document.getElementById('keypadPanel');
+        const choices = document.getElementById('choicesPanel');
+        if (progress.inputMode === 'keypad') {
+          btn.textContent = '🔢 Keypad';
+          keypad.classList.remove('hidden');
+          choices.classList.add('hidden');
+        } else {
+          btn.textContent = '🎯 4 Choices';
+          keypad.classList.add('hidden');
+          choices.classList.remove('hidden');
+        }
+      }
+
+      function spawnWave() {
+        const { domain, tier } = chooseNextSkill();
+        currentProblem = generateProblem(domain.id, tier);
+        typedAnswer = '';
+        updateTypedDisplay();
+
+        const tierObj = domain.tiers.find(t => t.level === tier);
+        const skillStats = progress.skills[domain.id].tiers[tier];
+        document.getElementById('domainBadge').textContent = `${domain.icon} ${domain.name}`;
+        document.getElementById('tierLabel').textContent = `Tier ${tier}: ${tierObj.title}`;
+        document.getElementById('masteryBar').style.width = `${skillStats.mastery}%`;
+        document.getElementById('masteryPct').textContent = `${skillStats.mastery}%`;
+
+        const qVis = document.getElementById('questionVisual');
+        if (currentProblem.visualSVG) {
+          qVis.innerHTML = currentProblem.visualSVG;
+          qVis.classList.remove('hidden');
+        } else {
+          qVis.classList.add('hidden');
+          qVis.innerHTML = '';
+        }
+        document.getElementById('questionText').textContent = currentProblem.qText;
+
+        // Populate 4 Choice Buttons
+        const choicesGrid = document.getElementById('choicesPanel');
+        choicesGrid.innerHTML = '';
+        const btnColors = [
+          'from-sky-600 to-blue-700 border-sky-400/60',
+          'from-purple-600 to-indigo-700 border-purple-400/60',
+          'from-emerald-600 to-teal-700 border-emerald-400/60',
+          'from-amber-600 to-orange-700 border-amber-400/60'
+        ];
+        currentProblem.choices.forEach((choice, idx) => {
+          const b = document.createElement('button');
+          b.className = `key-btn py-3.5 sm:py-4 rounded-2xl bg-gradient-to-br ${btnColors[idx % 4]} border text-white font-black text-xl sm:text-2xl shadow-lg transition`;
+          b.textContent = choice;
+          b.addEventListener('click', () => submitAnswer(choice));
+          choicesGrid.appendChild(b);
+        });
+
+        // Reset target asteroid
+        asteroid = {
+          x: canvas.width * 0.5,
+          y: 58,
+          r: Math.min(34, canvas.height * 0.16),
+          progress: 0,
+          rot: 0
+        };
+      }
+
+      function createExplosion(x, y, color, count = 24) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = Math.random() * 190 + 40;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: Math.random() * 4 + 2,
+            life: 0.55,
+            maxLife: 0.55,
+            color
+          });
+        }
+      }
+
+      function showToast(text) {
+        const toast = document.getElementById('toastLevelUp');
+        document.getElementById('toastLevelUpText').textContent = text;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2800);
+      }
+
+      function submitAnswer(val) {
+        if (gameState !== 'playing' || !currentProblem) return;
+        const clean = String(val).trim();
+        if (!clean) return;
+
+        AudioEngine.init();
+        AudioEngine.laser();
+
+        const shipCfg = SHIPS.find(s => s.id === progress.equippedShip) || SHIPS[0];
+        lasers.push({
+          x1: canvas.width * 0.5,
+          y1: canvas.height - 20,
+          x2: asteroid.x,
+          y2: asteroid.y,
+          life: 0.18,
+          color: shipCfg.color
+        });
+
+        if (clean === currentProblem.answer) {
+          AudioEngine.hit();
+          createExplosion(asteroid.x, asteroid.y, '#34d399', 28);
+
+          streak++;
+          if (streak > bestStreak) bestStreak = streak;
+          const pts = 100 + streak * 20;
+          score += pts;
+          const coinsEarned = streak >= 3 ? 5 : 2;
+          sessionCoins += coinsEarned;
+          progress.coins += coinsEarned;
+          progress.totalSolved++;
+          if (score > progress.bestScore) progress.bestScore = score;
+
+          floatTexts.push({ x: asteroid.x, y: asteroid.y - 10, text: `BLAST! +${pts}`, color: '#34d399', life: 0.9 });
+
+          const dId = currentProblem.domainId;
+          const tNum = currentProblem.tier;
+          const tierStat = progress.skills[dId].tiers[tNum];
+          tierStat.attempts++;
+          tierStat.streak++;
+          const gain = tierStat.streak >= 2 ? 34 : 25;
+          tierStat.mastery = Math.min(100, tierStat.mastery + gain);
+
+          if (tierStat.mastery >= 100 && !tierStat.mastered) {
+            tierStat.mastered = true;
+            AudioEngine.levelUp();
+            const domainObj = DOMAINS.find(d => d.id === dId);
+            const nextTier = tNum + 1;
+            if (nextTier <= domainObj.tiers.length) {
+              showToast(`⭐ ${domainObj.name} Tier ${tNum} Mastered! Warping to Tier ${nextTier}!`);
+            } else {
+              showToast(`🏆 ${domainObj.name} FULLY MASTERED!`);
+            }
+          }
+
+          saveProgress();
+          updateHUD();
+          spawnWave();
+        } else {
+          AudioEngine.miss();
+          createExplosion(asteroid.x, asteroid.y, '#f43f5e', 16);
+          shakeTimer = 0.25;
+          streak = 0;
+          lives--;
+
+          const tierStat = progress.skills[currentProblem.domainId].tiers[currentProblem.tier];
+          tierStat.streak = 0;
+          tierStat.mastery = Math.max(0, tierStat.mastery - 10);
+          saveProgress();
+          updateHUD();
+
+          typedAnswer = '';
+          updateTypedDisplay();
+
+          if (lives <= 0) {
+            endGame();
+          } else {
+            openHintModal(true);
+          }
+        }
+      }
+
+      function openHintModal(fromMiss = false) {
+        if (!currentProblem) return;
+        gameState = 'hint';
+        document.getElementById('hintTitle').textContent = fromMiss
+          ? '🛸 Not quite! Let’s check with Montessori Beads:'
+          : '💡 Montessori Visual Helper';
+        document.getElementById('hintEquation').textContent = currentProblem.qText;
+        document.getElementById('hintExplanation').textContent = currentProblem.hintData.text;
+        renderHintVisual(currentProblem.hintData);
+        document.getElementById('modalHint').classList.remove('hidden');
+      }
+
+      function closeHintModal() {
+        document.getElementById('modalHint').classList.add('hidden');
+        if (gameState === 'hint') {
+          gameState = 'playing';
+          asteroid.progress = Math.min(asteroid.progress, 0.35);
+        }
+      }
+
+      function updateHUD() {
+        document.getElementById('scoreDisplay').textContent = score.toLocaleString();
+        document.getElementById('streakDisplay').textContent = streak;
+        document.getElementById('coinsDisplay').textContent = progress.coins;
+        document.getElementById('rankBadge').textContent = getRank();
+        document.getElementById('livesDisplay').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      }
+
+      function startGame() {
+        AudioEngine.init();
+        score = 0;
+        streak = 0;
+        bestStreak = 0;
+        sessionCoins = 0;
+        lives = 3;
+        lasers = [];
+        particles = [];
+        floatTexts = [];
+        resizeCanvas();
+        updateHUD();
+        renderInputMode();
+        document.getElementById('overlayStart').classList.add('hidden');
+        document.getElementById('overlayGameOver').classList.add('hidden');
+        document.getElementById('overlayPause').classList.add('hidden');
+        gameState = 'playing';
+        spawnWave();
+      }
+
+      function endGame() {
+        gameState = 'gameover';
+        document.getElementById('finalScore').textContent = score.toLocaleString();
+        document.getElementById('finalStreak').textContent = bestStreak;
+        document.getElementById('finalCoins').textContent = `+${sessionCoins}`;
+        document.getElementById('overlayGameOver').classList.remove('hidden');
+      }
+
+      function update(dt) {
+        stars.forEach(s => {
+          s.y += s.speed * dt;
+          if (s.y > canvas.height) {
+            s.y = -4;
+            s.x = Math.random() * canvas.width;
+          }
+        });
+
+        if (gameState !== 'playing') return;
+
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+        asteroid.rot += dt * 0.9;
+        // Approach speed (Relaxed = hovers gently with no timeout!)
+        if (progress.speed !== 'relaxed') {
+          const rate = progress.speed === 'turbo' ? 0.095 : 0.045;
+          asteroid.progress += rate * dt;
+          if (asteroid.progress >= 1) {
+            AudioEngine.miss();
+            shakeTimer = 0.25;
+            streak = 0;
+            lives--;
+            updateHUD();
+            if (lives <= 0) {
+              endGame();
+              return;
+            } else {
+              floatTexts.push({ x: canvas.width / 2, y: canvas.height / 2, text: 'Shield Hit! -1 ❤️', color: '#fb7185', life: 1.1 });
+              spawnWave();
+              return;
+            }
+          }
+        }
+        // Keep asteroid nicely centered in upper arena above problem card
+        const topY = 56;
+        const maxY = Math.max(topY + 12, canvas.height - 92);
+        asteroid.x = canvas.width * 0.5 + Math.sin(asteroid.rot * 1.3) * 26;
+        asteroid.y = topY + (maxY - topY) * asteroid.progress;
+
+        for (let i = lasers.length - 1; i >= 0; i--) {
+          lasers[i].life -= dt;
+          if (lasers[i].life <= 0) lasers.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const f = floatTexts[i];
+          f.y -= 42 * dt;
+          f.life -= dt;
+          if (f.life <= 0) floatTexts.splice(i, 1);
+        }
+      }
+
+      function draw() {
+        ctx.save();
+        if (shakeTimer > 0) {
+          ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+        }
+
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, '#050816');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        stars.forEach(s => {
+          ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Target Asteroid (when playing)
+        if (gameState === 'playing' || gameState === 'paused' || gameState === 'hint') {
+          ctx.save();
+          ctx.translate(asteroid.x, asteroid.y);
+          ctx.rotate(asteroid.rot);
+          ctx.shadowColor = 'rgba(244, 63, 94, 0.55)';
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          const sides = 7;
+          for (let i = 0; i < sides; i++) {
+            const ang = (i / sides) * Math.PI * 2;
+            const rad = asteroid.r * (i % 2 === 0 ? 1 : 0.84);
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Ship icon at bottom-center cockpit
+          const shipCfg = SHIPS.find(s => s.id === progress.equippedShip) || SHIPS[0];
+          ctx.save();
+          ctx.translate(canvas.width * 0.5, canvas.height - 16);
+          ctx.fillStyle = shipCfg.color;
+          ctx.shadowColor = shipCfg.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(14, 10);
+          ctx.lineTo(0, 6);
+          ctx.lineTo(-14, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Lasers
+        lasers.forEach(l => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, l.life / 0.18);
+          ctx.strokeStyle = l.color;
+          ctx.shadowColor = l.color;
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Particles
+        particles.forEach(p => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Float texts
+        floatTexts.forEach(f => {
+          ctx.globalAlpha = Math.max(0, f.life);
+          ctx.fillStyle = f.color;
+          ctx.font = '900 18px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(f.text, f.x, f.y);
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+        update(dt);
+        draw();
+        animId = requestAnimationFrame(loop);
+      }
+
+      // ==========================================
+      // 5. TOUCH KEYPAD, KEYBOARD & MODALS
+      // ==========================================
+      document.querySelectorAll('.num-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (gameState !== 'playing') return;
+          AudioEngine.init();
+          AudioEngine.tap();
+          if (typedAnswer.length < 7) {
+            typedAnswer += btn.dataset.key;
+            updateTypedDisplay();
+          }
+        });
+      });
+
+      document.getElementById('btnBackspace').addEventListener('click', () => {
+        if (gameState !== 'playing') return;
+        AudioEngine.tap();
+        typedAnswer = typedAnswer.slice(0, -1);
+        updateTypedDisplay();
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        if (gameState !== 'playing') return;
+        AudioEngine.tap();
+        typedAnswer = '';
+        updateTypedDisplay();
+      });
+
+      document.getElementById('btnBlast').addEventListener('click', () => {
+        submitAnswer(typedAnswer);
+      });
+
+      document.getElementById('btnInputMode').addEventListener('click', () => {
+        progress.inputMode = progress.inputMode === 'keypad' ? 'choices' : 'keypad';
+        saveProgress();
+        renderInputMode();
+      });
+
+      // Physical keyboard support (bonus if used on laptop)
+      window.addEventListener('keydown', (e) => {
+        if (gameState !== 'playing' || progress.inputMode !== 'keypad') return;
+        if ((e.key >= '0' && e.key <= '9') || e.key === '/') {
+          if (typedAnswer.length < 7) {
+            typedAnswer += e.key;
+            updateTypedDisplay();
+          }
+        } else if (e.key === 'Backspace') {
+          typedAnswer = typedAnswer.slice(0, -1);
+          updateTypedDisplay();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          submitAnswer(typedAnswer);
+        }
+      });
+
+      // Speed buttons
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          progress.speed = btn.dataset.speed;
+          saveProgress();
+          document.getElementById('selectSpeed').value = progress.speed;
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            b.className = b.dataset.speed === progress.speed
+              ? 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white border border-cyan-400'
+              : 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+          });
+        });
+      });
+
+      document.getElementById('selectSpeed').addEventListener('change', (e) => {
+        progress.speed = e.target.value;
+        saveProgress();
+      });
+
+      // Skill Map Modal
+      function renderSkillMap() {
+        const grid = document.getElementById('skillMapGrid');
+        grid.innerHTML = '';
+
+        const focusInd = document.getElementById('focusIndicator');
+        const btnAuto = document.getElementById('btnModeAuto');
+        if (progress.focusDomain) {
+          const dom = DOMAINS.find(d => d.id === progress.focusDomain);
+          focusInd.classList.remove('hidden');
+          document.getElementById('focusName').textContent = dom ? dom.name : '';
+          btnAuto.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 transition';
+        } else {
+          focusInd.classList.add('hidden');
+          btnAuto.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
+        }
+
+        DOMAINS.forEach(d => {
+          const dState = progress.skills[d.id];
+          const card = document.createElement('div');
+          const isFocused = progress.focusDomain === d.id;
+          card.className = `rounded-2xl p-3.5 bg-slate-900/90 border ${isFocused ? 'border-cyan-400' : 'border-slate-700/80'} flex flex-col gap-2`;
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between gap-2';
+          header.innerHTML = `<div class="font-extrabold text-sm text-white flex items-center gap-1.5"><span>${d.icon}</span><span>${d.name}</span></div>`;
+
+          const focusBtn = document.createElement('button');
+          focusBtn.className = `text-[11px] font-bold px-2 py-1 rounded-lg transition ${isFocused ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-cyan-300'}`;
+          focusBtn.textContent = isFocused ? 'Focused ✓' : 'Practice This';
+          focusBtn.addEventListener('click', () => {
+            progress.focusDomain = isFocused ? null : d.id;
+            saveProgress();
+            renderSkillMap();
+            if (gameState === 'playing') spawnWave();
+          });
+          header.appendChild(focusBtn);
+          card.appendChild(header);
+
+          const tierList = document.createElement('div');
+          tierList.className = 'space-y-1.5';
+          d.tiers.forEach(t => {
+            const st = dState.tiers[t.level];
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between text-xs bg-slate-800/60 px-2.5 py-1.5 rounded-lg';
+            const statusIcon = st.mastered ? '⭐' : t.level === dState.currentTier ? '🚀' : '🔒';
+            row.innerHTML = `
+              <div class="min-w-0 pr-2">
+                <div class="font-bold text-slate-200 truncate">${statusIcon} Tier ${t.level}: ${t.title}</div>
+                <div class="text-[10px] text-slate-400">${t.desc}</div>
+              </div>
+              <div class="shrink-0 font-black ${st.mastered ? 'text-amber-300' : 'text-cyan-300'}">${st.mastered ? 'Mastered' : st.mastery + '%'}</div>
+            `;
+            tierList.appendChild(row);
+          });
+          card.appendChild(tierList);
+          grid.appendChild(card);
+        });
+      }
+
+      // Hangar Modal
+      function renderHangar() {
+        document.getElementById('hangarCoins').textContent = progress.coins;
+        const grid = document.getElementById('hangarGrid');
+        grid.innerHTML = '';
+        SHIPS.forEach(s => {
+          const owned = progress.ownedShips.includes(s.id);
+          const equipped = progress.equippedShip === s.id;
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-2xl border ${equipped ? 'border-cyan-400 bg-cyan-950/30' : 'border-slate-700 bg-slate-900/80'} flex flex-col items-center text-center gap-1.5`;
+          card.innerHTML = `
+            <div class="text-3xl">${s.emoji}</div>
+            <div class="font-extrabold text-sm text-white">${s.name}</div>
+          `;
+          const btn = document.createElement('button');
+          if (equipped) {
+            btn.className = 'w-full py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs';
+            btn.textContent = 'Equipped ✓';
+          } else if (owned) {
+            btn.className = 'w-full py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs';
+            btn.textContent = 'Equip';
+            btn.addEventListener('click', () => {
+              progress.equippedShip = s.id;
+              saveProgress();
+              renderHangar();
+            });
+          } else {
+            const canAfford = progress.coins >= s.cost;
+            btn.className = `w-full py-1.5 rounded-lg font-bold text-xs ${canAfford ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`;
+            btn.textContent = `Unlock (${s.cost} 🪙)`;
+            if (canAfford) {
+              btn.addEventListener('click', () => {
+                progress.coins -= s.cost;
+                progress.ownedShips.push(s.id);
+                progress.equippedShip = s.id;
+                AudioEngine.levelUp();
+                saveProgress();
+                updateHUD();
+                renderHangar();
+              });
+            }
+          }
+          card.appendChild(btn);
+          grid.appendChild(card);
+        });
+      }
+
+      // Button Bindings
+      document.getElementById('btnLaunch').addEventListener('click', startGame);
+      document.getElementById('btnRestart').addEventListener('click', startGame);
+      document.getElementById('btnHint').addEventListener('click', () => {
+        if (gameState === 'playing') openHintModal(false);
+      });
+      document.getElementById('btnCloseHint').addEventListener('click', closeHintModal);
+      document.getElementById('btnCloseHintTop').addEventListener('click', closeHintModal);
+
+      document.getElementById('btnSound').addEventListener('click', (e) => {
+        AudioEngine.muted = !AudioEngine.muted;
+        e.currentTarget.textContent = AudioEngine.muted ? '🔇' : '🔊';
+      });
+
+      document.getElementById('btnPause').addEventListener('click', () => {
+        if (gameState === 'playing') {
+          gameState = 'paused';
+          document.getElementById('overlayPause').classList.remove('hidden');
+        } else if (gameState === 'paused') {
+          gameState = 'playing';
+          document.getElementById('overlayPause').classList.add('hidden');
+        }
+      });
+      document.getElementById('btnResume').addEventListener('click', () => {
+        gameState = 'playing';
+        document.getElementById('overlayPause').classList.add('hidden');
+      });
+
+      let prevBeforeModal = 'start';
+      function openSkillMap() {
+        prevBeforeModal = gameState;
+        if (gameState === 'playing') gameState = 'paused';
+        document.getElementById('selectSpeed').value = progress.speed;
+        renderSkillMap();
+        document.getElementById('modalSkillMap').classList.remove('hidden');
+      }
+      document.getElementById('btnSkillMap').addEventListener('click', openSkillMap);
+      document.getElementById('btnPauseSkillMap').addEventListener('click', () => {
+        document.getElementById('overlayPause').classList.add('hidden');
+        openSkillMap();
+      });
+      document.getElementById('btnCloseSkillMap').addEventListener('click', () => {
+        document.getElementById('modalSkillMap').classList.add('hidden');
+        if (prevBeforeModal === 'playing') gameState = 'playing';
+      });
+
+      document.getElementById('btnModeAuto').addEventListener('click', () => {
+        progress.focusDomain = null;
+        saveProgress();
+        renderSkillMap();
+      });
+
+      document.getElementById('btnResetProgress').addEventListener('click', () => {
+        progress = createDefaultProgress();
+        saveProgress();
+        updateHUD();
+        renderSkillMap();
+      });
+
+      document.getElementById('btnHangar').addEventListener('click', () => {
+        prevBeforeModal = gameState;
+        if (gameState === 'playing') gameState = 'paused';
+        renderHangar();
+        document.getElementById('modalHangar').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseHangar').addEventListener('click', () => {
+        document.getElementById('modalHangar').classList.add('hidden');
+        if (prevBeforeModal === 'playing') gameState = 'playing';
+      });
+
+      window.onload = () => {
+        resizeCanvas();
+        updateHUD();
+        renderInputMode();
+        if (animId) cancelAnimationFrame(animId);
+        animId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
