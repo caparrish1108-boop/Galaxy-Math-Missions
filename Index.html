@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Galaxy Math Blaster — Montessori 3rd Grade Mission</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -71,6 +72,7 @@
         <span>🛸</span><span id="coinsDisplay">0</span>
       </button>
       <button id="btnSound" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Toggle Sound">🔊</button>
+      <button id="btnFullscreen" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Fullscreen">⛶</button>
       <button id="btnPause" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition border border-slate-600" title="Pause Game">⏸️</button>
     </div>
   </header>
@@ -1512,7 +1514,32 @@
       }
 
       // Button Bindings
-      document.getElementById('btnLaunch').addEventListener('click', startGame);
+      function enterFullscreen() {
+        try {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+          if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+            const res = req.call(el);
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('btnFullscreen').addEventListener('click', () => {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) exit.call(document);
+          } else {
+            enterFullscreen();
+          }
+        } catch (e) {}
+      });
+
+      document.getElementById('btnLaunch').addEventListener('click', () => {
+        enterFullscreen();
+        startGame();
+      });
       document.getElementById('btnRestart').addEventListener('click', startGame);
       document.getElementById('btnHint').addEventListener('click', () => {
         if (gameState === 'playing') openHintModal(false);
